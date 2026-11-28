@@ -1,0 +1,64 @@
+{
+  "supportedInterfaces": [
+    {
+      "url": "http://product-content-a2a.warehouse-systems.svc.cluster.local:8093/",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {
+    "pushNotifications": false,
+    "streaming": false
+  },
+  "defaultInputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "description": "Product Content agent for the storefront domain: answers what a product page needs for one catalogue item (description, bullets, attributes, media and primary category, with its draft/published/retired state and revisions) and what the category tree looks like (every category with its parent and path, at the current tree version). Read-only: it never creates, revises, publishes or retires content and never changes the category tree.",
+  "name": "product-content",
+  "provider": {
+    "organization": "IQVO",
+    "url": "https://github.com/IQVO/product-content"
+  },
+  "skills": [
+    {
+      "description": "Reads the product content of one catalogue item exactly as GET /product-contents/{catalogItemId} returns it: state (DRAFT, PUBLISHED or RETIRED), description, bullets, attributes, media, primary category, revision and published revision. Answers a not-found problem when the item has no content. Changes nothing.",
+      "examples": [
+        "{\"skill\":\"get_product_content\",\"arguments\":{\"catalogItemId\":\"item-123\"}}"
+      ],
+      "id": "get_product_content",
+      "inputModes": [
+        "application/json"
+      ],
+      "name": "Product content of a catalogue item",
+      "tags": [
+        "product-content",
+        "catalogue",
+        "read",
+        "authority:L1"
+      ]
+    },
+    {
+      "description": "Reads the whole live category tree exactly as GET /categories returns it: the tree version and every category with its id, parent id, name and path from the root. Before the first category the tree is version 0 and empty. Takes no arguments. Changes nothing.",
+      "examples": [
+        "{\"skill\":\"list_categories\",\"arguments\":{}}"
+      ],
+      "id": "list_categories",
+      "inputModes": [
+        "application/json"
+      ],
+      "name": "The category tree",
+      "tags": [
+        "product-content",
+        "categories",
+        "read",
+        "authority:L1"
+      ]
+    }
+  ],
+  "version": "5aa0e73-arm64"
+}

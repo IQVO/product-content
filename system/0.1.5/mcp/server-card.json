@@ -1,0 +1,20 @@
+{
+  "name": "com.retailnetwork.storefront/product-content",
+  "version": "0.1.5",
+  "title": "Product Content MCP",
+  "description": "Enriches the network's catalogue item with everything a product page needs and the item master does not have: description, bullets, attributes, media and the category tree.",
+  "websiteUrl": "https://iqvo.github.io/product-content/",
+  "repository": {
+    "url": "https://github.com/IQVO/product-content",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "http://localhost:8010/api/mcp/product-content",
+      "protocolVersions": [
+        "2026-07-28"
+      ]
+    }
+  ]
+}
