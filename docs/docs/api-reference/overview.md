@@ -23,7 +23,7 @@ responses.
 
 | Interface | Source of truth | Notes |
 | --- | --- | --- |
-| REST | `apis/openapi.yaml` (OpenAPI 3.0.3, version 0.1.0) | The pages under *REST* are generated from the spec with `npm run gen-api-docs`; do not edit them by hand. The spec names one server, `http://localhost:8080`; through Kong in the kind cluster the base path is `http://localhost:8000/api/product-content` (the prefix is stripped). |
+| REST | `apis/openapi.yaml` (OpenAPI 3.0.3, version 0.1.0) | The pages under *REST* are generated from the spec with `npm run gen-api-docs`; do not edit them by hand. The spec names one server, `http://localhost:8080`; through Kong in the k3s cluster the base path is `http://localhost:8000/api/product-content` (the prefix is stripped). |
 | Events | `apis/asyncapi.yaml` (AsyncAPI 3.0.0, version 1.0.0) | Summarised on the [event catalogue](/docs/api-reference/events); every field on [Domain events](/docs/ddd/domain-events). |
 | MCP | [ADR 0008](/docs/adr/0008-read-only-mcp-server), `internal/adapters/inbound/mcp` | `cmd/mcp` serves Streamable HTTP on `/mcp` and `/` (port 8090; through Kong `/api/mcp/product-content`, rewritten to `/mcp`), `GET /healthz` for probes. Two read-only tools, every one authority L1, no write tool: `get_product_content` and `list_categories`; one resource and one prompt. See [MCP tools](/docs/mcp/tools). No auth, by fleet decision. |
 | A2A | [ADR 0006](/docs/adr/0006-a2a-inbound-adapter), `internal/adapters/inbound/a2a` | `cmd/a2a` serves JSON-RPC 2.0 on `/` and `/a2a` (port 8093; through Kong `/api/a2a/product-content`), the Agent Card at `/.well-known/agent-card.json`, `GET /healthz` for probes. Two read-only skills, no write skill: `get_product_content` and `list_categories`. No auth, by fleet decision. |

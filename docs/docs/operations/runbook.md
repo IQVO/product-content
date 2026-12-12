@@ -27,7 +27,7 @@ boot and never pretends to be healthy. Variables are in
 The chart is `charts/product-content` (packaged by the `release` job as
 `oci://ghcr.io/iqvo/product-content:<version>`; the image is
 `ghcr.io/iqvo/product-content:v<version>`, also tagged `latest` and the short
-SHA). The kind cluster deploys it through the warehouse-infra ArgoCD app
+SHA). The k3s cluster deploys it through the warehouse-infra ArgoCD app
 (`helm-values/product-content.yaml`) with the local image
 `warehouse/product-content`; Kong serves the API under `/api/product-content`
 and, when enabled, the MCP server under `/api/mcp/product-content` and the A2A agent under
@@ -156,7 +156,7 @@ least-privilege role over these tables only; pool of 10 connections and
 
 ## Kafka
 
-One broker platform-wide (`localhost:9092` from the kind cluster host). The
+One broker platform-wide (`localhost:9092` from the k3s cluster host). The
 service never creates topics through an admin API: its writers set
 `AllowAutoTopicCreation`.
 
