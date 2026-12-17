@@ -155,7 +155,7 @@ writer sets `AllowAutoTopicCreation`; `/readyz` waits for a broker, not for a to
 | Postgres down at boot | Migrations and the first ping retry with backoff; on exhaustion the last error is returned and the process exits non-zero, so the orchestrator restarts it. |
 | Postgres down at runtime | REST answers 500 `internal-error`; the consumer fails transiently, retries and after 5 attempts dead-letters the message; `/readyz` answers 503 while the ping fails (verdict cached 3 s). |
 | Kafka down | REST commands still succeed (the event waits in `outbox_events`), but `/readyz` answers 503 because no broker answers a metadata request. The relay logs `outbox relay pass failed` and retries every interval; the consumer retries with backoff. Kafka connections are lazy, so boot never waits for the broker. |
-| Topic does not exist yet | Not a failure: the relay's writer auto-creates it and the consumer retries until it exists. |
+| Topic does not exist yet | Not a failure: the consumer waits for the topic to exist (polling the broker metadata, INFO `consumed topics do not exist yet`, no upper bound, never creating it) and only then joins its group, so it needs no restart once the producer's first event creates the topic ([ADR 0010](/docs/adr/0010-the-consumer-waits-for-its-topic-before-joining)). |
 | Relay row keeps failing | After `OUTBOX_MAX_ATTEMPTS` the row is excluded from claims and logged once at ERROR; later rows overtake it. Re-arm with `UPDATE outbox_events SET attempts = 0 WHERE id = ...` after fixing the cause. |
 | Duplicate or replayed consumed event | Acknowledged, no effect (inbox on the CloudEvents `id`). |
 | `CatalogItemCreated` arrives after `CatalogItemDiscontinued` | The item stays `DISCONTINUED`; a late Created never revives it. |

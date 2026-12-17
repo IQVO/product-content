@@ -122,6 +122,11 @@ const sidebars: SidebarsConfig = {
           label: '0008 A read-only MCP server',
           href: '/docs/adr/0008-read-only-mcp-server',
         },
+        {
+          type: 'link',
+          label: '0010 The consumer waits for its topic before joining',
+          href: '/docs/adr/0010-the-consumer-waits-for-its-topic-before-joining',
+        },
       ],
     },
   ],
