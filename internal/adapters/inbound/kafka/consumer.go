@@ -2,7 +2,6 @@ package kafka
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -107,7 +106,7 @@ func (c *Consumer) Close() error {
 // of work rolled back) or a poison message.
 func (c *Consumer) HandleMessage(ctx context.Context, value []byte) error {
 	logger := defaultLogger(c.Logger)
-	e, err := decodeEnvelope(value)
+	e, err := cloudevents.Decode(value)
 	if err != nil {
 		logger.WarnContext(ctx, "skipping a message that is not a valid CloudEvent", "consumer", c.Name, "topic", c.Topic, "error", sanitizeErr(err))
 		return nil
@@ -135,51 +134,4 @@ func decodeData[T any](e ce.Event) (T, error) {
 		return v, fmt.Errorf("%w: %w", errBadPayload, err)
 	}
 	return v, nil
-}
-
-// decodeEnvelope is cloudevents.Decode made independent of the member order of
-// the JSON envelope. The CloudEvents SDK reads `data` as a float64-checked
-// number string when it comes before `datacontenttype`, so a spec-valid
-// envelope carrying a number outside float64 (1E1000, anywhere inside `data`)
-// is rejected as "not a CloudEvent" and silently skipped, while the same
-// envelope with `datacontenttype` first decodes. On a failure the envelope is
-// retried with `data` last; the original error stands if that fails too.
-func decodeEnvelope(value []byte) (ce.Event, error) {
-	e, err := cloudevents.Decode(value)
-	if err == nil {
-		return e, nil
-	}
-	reordered, ok := dataLast(value)
-	if !ok {
-		return e, err
-	}
-	if e2, err2 := cloudevents.Decode(reordered); err2 == nil {
-		return e2, nil
-	}
-	return e, err
-}
-
-// dataLast re-serialises a JSON object with its `data` member moved to the
-// end. It reports false when value is not an object with a `data` member.
-func dataLast(value []byte) ([]byte, bool) {
-	var members map[string]json.RawMessage
-	if json.Unmarshal(value, &members) != nil {
-		return nil, false
-	}
-	data, ok := members["data"]
-	if !ok {
-		return nil, false
-	}
-	delete(members, "data")
-	head, err := json.Marshal(members)
-	if err != nil {
-		return nil, false
-	}
-	out := head[:len(head)-1]
-	if len(members) > 0 {
-		out = append(out, ',')
-	}
-	out = append(out, `"data":`...)
-	out = append(out, data...)
-	return append(out, '}'), true
 }
