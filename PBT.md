@@ -47,3 +47,5 @@
 - Observation: the Kafka fuzz runs on the in-memory store, which never fails, so every outcome is nil or the poison classification; a transient store error (retried with backoff, then dead-lettered) is not reachable there and is covered by consume_loop_test.go.
 - Observation: the NUL / over-128 id guard in A2A and MCP only matters for Postgres text columns; with memory fakes the fuzz oracles pin the guard through its documented answer (not-found with the fixed detail text), not through the store.
 - Observation: ErrTooManyCategories (5000 categories) is not reached by the category model test (bounded generator); it stays covered by the example test.
+
+- cloudevents.Decode tolerates member order and numbers beyond float64 inside `data` (harness-template decision 0003): the SDK failed the envelope, dropped the members after `data` or cut `data` short, so a valid event was rejected as not-a-CloudEvent. `cloudevents_order_test.go` pins it.
