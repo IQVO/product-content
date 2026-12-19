@@ -49,3 +49,4 @@
 - Observation: ErrTooManyCategories (5000 categories) is not reached by the category model test (bounded generator); it stays covered by the example test.
 
 - cloudevents.Decode tolerates member order and numbers beyond float64 inside `data` (harness-template decision 0003): the SDK failed the envelope, dropped the members after `data` or cut `data` short, so a valid event was rejected as not-a-CloudEvent. `cloudevents_order_test.go` pins it.
+- Nightly fuzz crash (run 50471006102, fixed by the Decode change above): `FuzzConsumersHandleEventData` failed on a `CatalogItemCreated` envelope with `data` = `1E1000` (the fuzz envelope puts `data` before `specversion`); the consumer skipped it as not-a-CloudEvent instead of classifying it poison. With the tolerant Decode it is poison as the oracle expects; the crasher is kept as seed `internal/adapters/inbound/kafka/testdata/fuzz/FuzzConsumersHandleEventData/1bb9a72cbc923787`.
