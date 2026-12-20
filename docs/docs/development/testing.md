@@ -171,6 +171,17 @@ The scheduled `mutation` job (Monday 06:00 UTC and on manual dispatch) mutates
 `./internal/domain` as a whole; a failing scheduled run opens or refreshes a
 `harness:red` issue (`scripts/harness/red_issue.py`).
 
+## Model-based tests
+
+`PBT.md` (section "Model-based coverage") classifies every domain package and lists its property tests, following
+the fleet rule `.claude/rules/fleet/property-and-fuzz-testing.md`. The model-based rapid tests
+(`TestProductContentLifecycleModelProp`, `TestCategoryTreeModelProp`, `TestIdempotencyKeyModelProp`,
+`TestContentServiceModelProp`) each run random command sequences against an independent model and check every return,
+error, event and invariant, with a `...Coverage` twin that fails when an action never ran. `make prop` runs every
+property test at 1000 checks per property (only the packages that import rapid). These tests are what `make mutation`
+and the `mutation-fast` job (one gremlins run per `./internal/domain/*/` package, `MUTATION_FAST_PKG`) measure;
+`MUTATION.md` records the per-package numbers.
+
 ## Architecture fitness tests
 
 `internal/architecture` carries the dependency-direction rule
