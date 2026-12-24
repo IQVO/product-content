@@ -192,6 +192,7 @@ func callOK(t *testing.T, session *sdk.ClientSession, name string, args map[stri
 		t.Fatalf("%s returned a tool error", name)
 	}
 	m, ok := res.StructuredContent.(map[string]any)
+	m = plainJSON(m) // numbers as float64 (go-sdk 1.9)
 	if !ok {
 		t.Fatalf("%s: structured content = %#v, want an object", name, res.StructuredContent)
 	}

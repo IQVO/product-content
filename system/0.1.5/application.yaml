@@ -1,0 +1,35 @@
+# product-content 0.1.5 (v0.1.5, 5aa0e73) - System Assets & Interaction Standard v0.4
+apiVersion: warehouse/application/v1
+application:
+  id: product-content
+  name: Product Content
+  kind: bounded-context
+  version: 0.1.5
+  description: Product content - descriptions, bullets, attributes, media URLs and the category tree enriching
+    the network catalogue item; consumes offer-availability catalog-item events and publishes product-content
+    events from the transactional outbox on retailnetwork.product-content.events
+  repository: https://github.com/IQVO/product-content
+  owners:
+  - claudioed
+  lifecycle: production
+subdomain:
+  id: storefront
+  name: Digital Storefront
+  summary: 'The digital storefront: a separate domain inside the retail-network organization that owns
+    what a shopper sees, holds in a cart, pays and is charged.'
+boundedContext:
+  id: product-content
+  name: Product Content
+  classification: Generic
+  tier: Digital Storefront, storefront tier
+  purpose: 'Enriches the network''s catalogue item with everything a product page needs and the item master
+    does not have: description, bullets, attributes, media and the category tree. The title stays the
+    item master''s; media upload is out of scope (URLs to static assets only).'
+  publishes:
+  - retailnetwork.product-content.events
+tags:
+- productcontent
+- categorytree
+- category
+assets: system-assets.yaml
+interactions: interactions.yaml

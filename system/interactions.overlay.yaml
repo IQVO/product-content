@@ -1,0 +1,161 @@
+# Interactions of product-content (STANDARD.md Part B): every call this context
+# MAKES (technology + operation + business) and every event it consumes.
+#
+# Outbound rest / mcp / a2a interactions: NONE. CLAUDE.md hard rule 6: "this
+# service has no outbound HTTP client"; it only consumes the retail network's
+# published retailnetwork.* events (ADR 0001). The MCP server and the A2A agent
+# are read-only (get_product_content, list_categories) and call no sibling.
+# The only invocation technology is event.publish through the transactional
+# outbox (CLAUDE.md hard rule 3), drained by the cmd/api relay to
+# retailnetwork.product-content.events. Nothing is published on an analytics
+# channel (asyncapi description: "Nothing is published on
+# retailnetwork.product-content.analytics").
+# CreateProductContent, ReviseContent and DiscardDraft raise no event.
+apiVersion: warehouse/interactions/v1
+application: ../application.yaml
+
+interactions:
+
+  # --- PublishContent
+  - id: publish-content-publish-product-content-published
+    technology: event.publish
+    operation:
+      asset: product-content/asyncapi
+      id: publishProductContentEvents
+      effect: write
+      event: { channel: retailnetwork.product-content.events, type: com.retailnetwork.storefront.product-content.productcontent.ProductContentPublished }
+    business:
+      capability: content.product-content
+      process: content-publication
+      useCase: PublishContent
+      triggers:
+        - { kind: api, via: rest, ref: publishProductContent, actor: "human:content-manager" }
+      purpose: Announce that a revision of an item's content (the whole body) was published, DRAFT to PUBLISHED or PUBLISHED to PUBLISHED with a waiting revision.
+      criticality: best-effort
+      onFailure: outbox-retry
+
+  # --- RetireContent
+  - id: retire-content-publish-product-content-retired
+    technology: event.publish
+    operation:
+      asset: product-content/asyncapi
+      id: publishProductContentEvents
+      effect: write
+      event: { channel: retailnetwork.product-content.events, type: com.retailnetwork.storefront.product-content.productcontent.ProductContentRetired }
+    business:
+      capability: content.product-content
+      process: content-retirement
+      useCase: RetireContent
+      triggers:
+        - { kind: api, via: rest, ref: retireProductContent, actor: "human:content-manager" }
+      purpose: Announce that the PUBLISHED content of an item was retired by a content manager (reason MANUAL).
+      criticality: best-effort
+      onFailure: outbox-retry
+
+  # --- Consumer (policy RetireOnDiscontinue, ApplyCatalogItemDiscontinued)
+  - id: consumer-publish-product-content-retired
+    technology: event.publish
+    operation:
+      asset: product-content/asyncapi
+      id: publishProductContentEvents
+      effect: write
+      event: { channel: retailnetwork.product-content.events, type: com.retailnetwork.storefront.product-content.productcontent.ProductContentRetired }
+    business:
+      capability: content.product-content
+      process: content-retirement-on-discontinue
+      useCase: Consumer
+      triggers:
+        - { kind: event, ref: com.retailnetwork.commerce.offer-availability.catalogitem.CatalogItemDiscontinued, actor: system }
+      purpose: Announce that the PUBLISHED content of a discontinued item was retired (policy RetireOnDiscontinue, reason DISCONTINUED); DRAFT content retires silently.
+      criticality: best-effort
+      onFailure: outbox-retry
+
+  # --- CreateCategory
+  - id: create-category-publish-category-tree-published
+    technology: event.publish
+    operation:
+      asset: product-content/asyncapi
+      id: publishProductContentEvents
+      effect: write
+      event: { channel: retailnetwork.product-content.events, type: com.retailnetwork.storefront.product-content.categorytree.CategoryTreePublished }
+    business:
+      capability: content.category-tree
+      process: category-tree-maintenance
+      useCase: CreateCategory
+      triggers:
+        - { kind: api, via: rest, ref: createCategory, actor: "human:content-manager" }
+      purpose: Announce the new version of the whole category tree after a category was added.
+      criticality: best-effort
+      onFailure: outbox-retry
+
+  # --- MoveCategory
+  - id: move-category-publish-category-tree-published
+    technology: event.publish
+    operation:
+      asset: product-content/asyncapi
+      id: publishProductContentEvents
+      effect: write
+      event: { channel: retailnetwork.product-content.events, type: com.retailnetwork.storefront.product-content.categorytree.CategoryTreePublished }
+    business:
+      capability: content.category-tree
+      process: category-tree-maintenance
+      useCase: MoveCategory
+      triggers:
+        - { kind: api, via: rest, ref: moveCategory, actor: "human:content-manager" }
+      purpose: Announce the new version of the whole category tree after a category and its subtree were moved.
+      criticality: best-effort
+      onFailure: outbox-retry
+
+  # --- RenameCategory
+  - id: rename-category-publish-category-tree-published
+    technology: event.publish
+    operation:
+      asset: product-content/asyncapi
+      id: publishProductContentEvents
+      effect: write
+      event: { channel: retailnetwork.product-content.events, type: com.retailnetwork.storefront.product-content.categorytree.CategoryTreePublished }
+    business:
+      capability: content.category-tree
+      process: category-tree-maintenance
+      useCase: RenameCategory
+      triggers:
+        - { kind: api, via: rest, ref: renameCategory, actor: "human:content-manager" }
+      purpose: Announce the new version of the whole category tree after a category was renamed.
+      criticality: best-effort
+      onFailure: outbox-retry
+
+  # --- PublishCategoryTree
+  - id: publish-category-tree-publish-category-tree-published
+    technology: event.publish
+    operation:
+      asset: product-content/asyncapi
+      id: publishProductContentEvents
+      effect: write
+      event: { channel: retailnetwork.product-content.events, type: com.retailnetwork.storefront.product-content.categorytree.CategoryTreePublished }
+    business:
+      capability: content.category-tree
+      process: category-tree-publication
+      useCase: PublishCategoryTree
+      triggers:
+        - { kind: api, via: rest, ref: publishCategoryTree, actor: "human:content-manager" }
+      purpose: Publish the live category tree again under a new version so consumers can replace their copy.
+      criticality: best-effort
+      onFailure: outbox-retry
+
+subscriptions:
+
+  - id: consume-offer-availability-receive-offer-availability-events
+    operation:
+      asset: offer-availability/asyncapi
+      id: publishOfferAvailabilityEvents
+      consumerOperation: receiveOfferAvailabilityEvents
+      event:
+        channel: retailnetwork.offer-availability.events
+        types:
+          - com.retailnetwork.commerce.offer-availability.catalogitem.CatalogItemCreated
+          - com.retailnetwork.commerce.offer-availability.catalogitem.CatalogItemDiscontinued
+    business:
+      capability: content.catalog-item-view
+      process: catalog-item-tracking
+      useCases: [Consumer]
+      purpose: Keep CatalogItemView current (ACTIVE on CatalogItemCreated, DISCONTINUED on CatalogItemDiscontinued) so content can only be created for a known item, and run RetireOnDiscontinue when an item is discontinued.

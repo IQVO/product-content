@@ -82,7 +82,8 @@ are not tracked: run `lefthook install` once per clone.
 - **Kafka consumer** (`internal/adapters/inbound/kafka`): a fake reader drives
   the run loop (`consume_loop_test.go`: retry, backoff, dead-letter, commit only
   after success), `deadletter_test.go`, `dispatch_test.go` (which event types
-  change the read model), `topic_not_ready_test.go` and `tracing_test.go`.
+  change the read model), `topic_not_ready_test.go`, `tracing_test.go` and
+  `topic_wait_test.go` (the topic wait and the lazy reader, [ADR 0010](/docs/adr/0010-the-consumer-waits-for-its-topic-before-joining)).
 - **A2A** (`internal/adapters/inbound/a2a`, `cmd/a2a`): the Agent Card, every
   skill mapping, the JSON-RPC router and the boot configuration.
 - **MCP** (`internal/adapters/inbound/mcp`, `cmd/mcp`): an in-memory MCP client over the real
@@ -148,6 +149,7 @@ Docker is a failure, never a skip.
 | Repositories | `outbound/postgres` (1) | `TestPostgresHonoursTheRepositoryContract` runs the whole `repocontract` suite against Postgres |
 | Migrations | `outbound/postgres` (1) | `TestMigrationsGoUpDownUp`: up, down, up on an empty database |
 | Outbox trace | `outbound/postgres` (1) | the active `traceparent` is stored with the outbox row |
+| Topic wait | `inbound/kafka` (1) | `TestOfferAvailabilityConsumerPicksUpTopicCreatedAfterStart`: the offer-availability consumer started BEFORE its topic exists (broker with auto-creation off, group coordinator bootstrapped) picks the topic up once it appears ([ADR 0010](/docs/adr/0010-the-consumer-waits-for-its-topic-before-joining)) |
 
 `make integration` and the CI `integration` job run the same command,
 `go test -tags=integration ./... -race -count=1`. Two fitness tests fail the
@@ -168,6 +170,17 @@ adapters are not.
 The scheduled `mutation` job (Monday 06:00 UTC and on manual dispatch) mutates
 `./internal/domain` as a whole; a failing scheduled run opens or refreshes a
 `harness:red` issue (`scripts/harness/red_issue.py`).
+
+## Model-based tests
+
+`PBT.md` (section "Model-based coverage") classifies every domain package and lists its property tests, following
+the fleet rule `.claude/rules/fleet/property-and-fuzz-testing.md`. The model-based rapid tests
+(`TestProductContentLifecycleModelProp`, `TestCategoryTreeModelProp`, `TestIdempotencyKeyModelProp`,
+`TestContentServiceModelProp`) each run random command sequences against an independent model and check every return,
+error, event and invariant, with a `...Coverage` twin that fails when an action never ran. `make prop` runs every
+property test at 1000 checks per property (only the packages that import rapid). These tests are what `make mutation`
+and the `mutation-fast` job (one gremlins run per `./internal/domain/*/` package, `MUTATION_FAST_PKG`) measure;
+`MUTATION.md` records the per-package numbers.
 
 ## Architecture fitness tests
 

@@ -17,7 +17,7 @@ code (`internal/adapters/inbound/http/dto.go`, `errors.go`) and
 - Go 1.27 (see `go.mod`), `make`, `git`.
 - A Postgres you can create a database in, and ONE Kafka broker reachable at
   `localhost:9092` (the fleet's single platform broker from the
-  `warehouse-infra` kind cluster; the old docker-compose Kafka is retired and
+  `warehouse-infra` k3s cluster; the old docker-compose Kafka is retired and
   this repo ships no compose file).
 - Docker, only for `make integration` (testcontainers boots its own Postgres
   and Kafka).
