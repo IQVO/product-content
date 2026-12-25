@@ -19,6 +19,7 @@ import (
 	"time"
 
 	kafkago "github.com/segmentio/kafka-go"
+	"go.opentelemetry.io/otel/codes"
 )
 
 // DLQSuffix is appended to a consumed topic to name its dead-letter topic
@@ -116,5 +117,13 @@ func publishDeadLetter(ctx context.Context, w DeadLetterWriter, dlqTopic string,
 		kafkago.Header{Key: "x-dlq-error", Value: []byte(cause.Error())},
 		kafkago.Header{Key: "x-dlq-failed-at", Value: []byte(time.Now().UTC().Format(time.RFC3339))},
 	)
-	return writeDLQ(ctx, w, kafkago.Message{Topic: dlqTopic, Key: msg.Key, Value: msg.Value, Headers: headers})
+	out := kafkago.Message{Topic: dlqTopic, Key: msg.Key, Value: msg.Value, Headers: headers}
+	ctx, span := startDeadLetterSpan(ctx, &out)
+	defer span.End()
+	err := writeDLQ(ctx, w, out)
+	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "dead-letter publish failed")
+	}
+	return err
 }

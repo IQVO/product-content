@@ -106,7 +106,7 @@ never dials Kafka, never relays and never consumes), and none of the variables
 the chart renders itself (the same variable is never set twice).
 */}}
 {{- define "product-content.requireCleanMcpExtraEnv" -}}
-{{- $owned := list "MCP_ADDR" "LOG_LEVEL" "SERVICE_VERSION" "DATABASE_URL" "MIGRATIONS_DATABASE_URL" "OTEL_EXPORTER_OTLP_ENDPOINT" "OTEL_SERVICE_NAME" -}}
+{{- $owned := list "MCP_ADDR" "LOG_LEVEL" "ENVIRONMENT" "SERVICE_VERSION" "DATABASE_URL" "MIGRATIONS_DATABASE_URL" "OTEL_EXPORTER_OTLP_ENDPOINT" "OTEL_SERVICE_NAME" -}}
 {{- range .Values.mcp.extraEnv -}}
 {{- $name := toString .name -}}
 {{- if hasSuffix "_MODE" $name -}}
@@ -192,7 +192,7 @@ service has no mode: Postgres and Kafka are the only runtime), no
 the chart renders itself (the same variable is never set twice).
 */}}
 {{- define "product-content.requireCleanExtraEnv" -}}
-{{- $owned := list "HTTP_ADDR" "LOG_LEVEL" "DATABASE_URL" "MIGRATIONS_DATABASE_URL" "KAFKA_BROKERS" "OUTBOX_RELAY_INTERVAL" "OUTBOX_MAX_ATTEMPTS" "SHUTDOWN_DRAIN_DELAY" "OFFER_AVAILABILITY_CONSUMER_GROUP" -}}
+{{- $owned := list "HTTP_ADDR" "LOG_LEVEL" "ENVIRONMENT" "DATABASE_URL" "MIGRATIONS_DATABASE_URL" "KAFKA_BROKERS" "OUTBOX_RELAY_INTERVAL" "OUTBOX_MAX_ATTEMPTS" "SHUTDOWN_DRAIN_DELAY" "OFFER_AVAILABILITY_CONSUMER_GROUP" -}}
 {{- range .Values.extraEnv -}}
 {{- $name := toString .name -}}
 {{- if hasSuffix "_MODE" $name -}}

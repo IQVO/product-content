@@ -26,7 +26,7 @@
 //	OTEL_SERVICE_NAME        service.name of spans and metrics (default product-content-mcp)
 //	OTEL_EXPORTER_OTLP_ENDPOINT  Collector OTLP/gRPC endpoint (default telemetry.DefaultEndpoint); export never blocks
 //	SERVICE_VERSION          service.version, logged at boot too (default dev)
-//	ENVIRONMENT              deployment.environment.name, logged at boot too (default dev in the boot line, local in telemetry)
+//	ENVIRONMENT              deployment.environment.name, logged at boot too (default local)
 package main
 
 import (
@@ -82,7 +82,7 @@ func run() error {
 	defer closeAdapters()
 
 	logger.Info("mcp server starting",
-		"version", getenv("SERVICE_VERSION", "dev"), "environment", getenv("ENVIRONMENT", "dev"))
+		"version", getenv("SERVICE_VERSION", "dev"), "environment", getenv("ENVIRONMENT", telemetry.DefaultEnvironment))
 
 	srv := &http.Server{
 		Addr:              getenv("MCP_ADDR", ":8090"),
