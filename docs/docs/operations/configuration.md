@@ -143,7 +143,7 @@ for all three probes; they have no `/readyz`.
 | `kafka.brokers` | `KAFKA_BROKERS` |
 | `otel.endpoint`, `otel.serviceName` | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME` (mcp gets `<serviceName>-mcp`, a2a gets `<serviceName>-a2a`) |
 | `mcp.httpAddr` | `MCP_ADDR` |
-| `mcp.extraEnv` | extra variables of the mcp container ; the chart refuses `*_MODE`, Kafka, outbox, consumer-group and chart-owned names |
+| `mcp.extraEnv` | extra variables of the mcp container; the chart refuses `*_MODE`, Kafka, outbox, consumer-group and chart-owned names |
 | `environment` | `ENVIRONMENT` of every component (default `local`) |
 | `a2a.httpAddr` | `A2A_ADDR` |
 | `a2a.agentUrl` | `A2A_AGENT_URL` |
