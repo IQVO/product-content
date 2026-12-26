@@ -40,3 +40,7 @@ No business metric is added: `content.products.published` (ADR 0005) stays.
   of the producer span instead of the request span.
 - A deployment that set `ENVIRONMENT` through `extraEnv` must use
   `environment` instead. Its default is `local`.
+
+## Redaction
+
+Error text can quote payload and row values, so none of these sinks records it raw: `outbound/pgtrace` redacts otelpgx errors (SQLSTATE kept), `cloudevents.DataAs` and `Decode` name only the kind and field of a decode failure, and consumer logs, spans and `x-dlq-error` use `errdesc.Safe`.
