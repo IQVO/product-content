@@ -10,6 +10,8 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/IQVO/product-content/internal/application/errdesc"
+
 	"github.com/a2aproject/a2a-go/v2/a2a"
 	"github.com/a2aproject/a2a-go/v2/a2asrv"
 	"go.opentelemetry.io/otel"
@@ -62,16 +64,29 @@ func answer(ctx context.Context, deps Deps, ec *a2asrv.ExecutorContext) a2a.Even
 		return reply(ec, envelope{Problem: p}, p.summary())
 	}
 
-	ctx, span := otel.Tracer(tracerName).Start(ctx, "a2a.skill "+req.Skill)
+	name := spanSkillName(req.Skill)
+	ctx, span := otel.Tracer(tracerName).Start(ctx, "a2a.skill "+name)
 	defer span.End()
-	span.SetAttributes(attribute.String("a2a.skill", req.Skill))
+	span.SetAttributes(attribute.String("a2a.skill", name))
 
 	res, p := run(ctx, deps, req)
 	if p != nil {
-		span.SetStatus(codes.Error, p.Detail)
+		// The Title, never the Detail: a detail can quote client input.
+		span.RecordError(errors.New(p.Title))
+		span.SetStatus(codes.Error, p.Title)
 		return reply(ec, envelope{Skill: req.Skill, Problem: p}, p.summary())
 	}
 	return reply(ec, envelope{Skill: req.Skill, Data: &res.dto}, res.summary)
+}
+
+// spanSkillName bounds the span name and attribute to the advertised skill
+// ids: the id is client-chosen.
+func spanSkillName(skill string) string {
+	switch skill {
+	case skillGetProductContent, skillListCategories:
+		return skill
+	}
+	return "unknown"
 }
 
 // run dispatches one validated request to its skill.
@@ -196,7 +211,7 @@ func problemFromUseCase(ctx context.Context, err error) *problem {
 	case errors.Is(err, shared.ErrValidation):
 		return problemValidation(err.Error())
 	default:
-		slog.ErrorContext(ctx, "a2a skill failed", "error", logReplacer.Replace(err.Error()))
+		slog.ErrorContext(ctx, "a2a skill failed", "error", logReplacer.Replace(errdesc.Safe(err)))
 		return problemInternal()
 	}
 }

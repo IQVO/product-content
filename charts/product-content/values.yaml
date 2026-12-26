@@ -176,6 +176,10 @@ nodeSelector: {}
 tolerations: []
 affinity: {}
 
+# ENVIRONMENT of every component: the deployment.environment.name resource
+# attribute on spans and metrics.
+environment: "local"
+
 # Observability (fleet standard): pod --OTLP/gRPC--> Collector --> Jaeger
 # (traces) and Prometheus (metrics). Export never blocks; otel.enabled=false
 # renders no OTEL_* env at all (the binary then falls back to localhost:4317).
@@ -221,8 +225,7 @@ mcp:
       - name: ""
         namespace: ""
         sectionName: "http"
-  # Extra env vars appended to the mcp container as a raw list (for example
-  # ENVIRONMENT, which cmd/mcp reads and the chart does not own). The chart
+  # Extra env vars appended to the mcp container as a raw list. The chart
   # refuses any *_MODE variable, any Kafka / relay / consumer variable (this
   # server never dials Kafka) and any variable the chart renders itself.
   extraEnv: []

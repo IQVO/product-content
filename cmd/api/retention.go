@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/IQVO/product-content/internal/application/errdesc"
+
 	"github.com/IQVO/product-content/internal/application/idempotency"
 	"github.com/IQVO/product-content/internal/application/ports"
 )
@@ -43,7 +45,7 @@ func purgeLoop(ctx context.Context, logger *slog.Logger, store ports.Idempotency
 	for {
 		switch n, err := purgeIdempotencyKeys(ctx, store, batch); {
 		case err != nil && ctx.Err() == nil:
-			logger.Error("idempotency purge failed", "deleted", n, "error", err)
+			logger.Error("idempotency purge failed", "deleted", n, "error", errdesc.Safe(err))
 		case n > 0:
 			logger.Info("idempotency purge done", "deleted", n)
 		}

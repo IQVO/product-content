@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"go.opentelemetry.io/otel/attribute"
 
 	"github.com/IQVO/product-content/internal/application/usecases"
 )
@@ -81,8 +82,11 @@ func addTool[In, Out any](
 	handle func(context.Context, In) (Out, error),
 ) {
 	mcp.AddTool(server, tool, func(ctx context.Context, _ *mcp.CallToolRequest, in In) (*mcp.CallToolResult, Out, error) {
+		ctx, span := startSpan(ctx, "mcp.tool "+tool.Name, attribute.String("mcp.tool.name", tool.Name))
+		defer span.End()
 		out, err := handle(ctx, in)
 		if err != nil {
+			failSpan(span, err)
 			var zero Out
 			return nil, zero, err
 		}

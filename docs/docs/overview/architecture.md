@@ -26,7 +26,7 @@ is on `develop`.
 | Inbound adapter | `internal/adapters/inbound/kafka` | The offer-availability consumer: CloudEvents decode, dispatch on the full `type`, retry with backoff, dead-letter topic. Decode only, every effect is a use case. |
 | Inbound adapter | `internal/adapters/inbound/mcp` | The read-only MCP server: two L1 tools, one resource, one prompt, stateless Streamable HTTP handler ([ADR 0008](/docs/adr/0008-read-only-mcp-server), [MCP tools](/docs/mcp/tools)). |
 | Inbound adapter | `internal/adapters/inbound/a2a` | The read-only A2A agent: Agent Card, two skills, JSON-RPC handler ([ADR 0006](/docs/adr/0006-a2a-inbound-adapter)). |
-| Inbound adapter | `internal/adapters/inbound/requestlog` | The request-log middleware that carries `trace_id` and `span_id`. |
+| HTTP middleware | `internal/adapters/httpobs` | The shared observability chain: request id, server span, RED metrics, request log. |
 | Outbound adapter | `internal/adapters/outbound/postgres` | pgxpool repositories, unit of work (`pgtx`), outbox and idempotency stores, inbox, embedded migrations (`migrations/0001_product_content_schema.*.sql`). |
 | Outbound adapter | `internal/adapters/outbound/kafka` | `Encoder` (domain event to CloudEvents outbox message, topic `retailnetwork.product-content.events`), `Sink`, `NewWriter`, `BrokerCheck` (the Kafka half of `/readyz`). |
 | Outbound adapter | `internal/adapters/outbound/outbox` | The relay loop that drains `outbox_events` to the sink. |

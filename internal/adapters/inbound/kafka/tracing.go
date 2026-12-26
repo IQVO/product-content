@@ -2,6 +2,7 @@ package kafka
 
 import (
 	"context"
+	"errors"
 
 	kafkago "github.com/segmentio/kafka-go"
 	"go.opentelemetry.io/otel"
@@ -9,6 +10,8 @@ import (
 	"go.opentelemetry.io/otel/propagation"
 	semconv "go.opentelemetry.io/otel/semconv/v1.43.0"
 	"go.opentelemetry.io/otel/trace"
+
+	"github.com/IQVO/product-content/internal/application/errdesc"
 )
 
 // consumerTracerName is the instrumentation scope of the consumer spans.
@@ -70,8 +73,67 @@ func (c *Consumer) handleTraced(ctx context.Context, msg kafkago.Message) error 
 
 	err := c.HandleMessage(ctx, msg.Value)
 	if err != nil {
-		span.RecordError(err)
-		span.SetStatus(codes.Error, err.Error())
+		span.RecordError(errors.New(errdesc.Safe(err)))
+		span.SetStatus(codes.Error, errdesc.Safe(err))
+		return &tracedError{err: err, span: span.SpanContext()}
 	}
-	return err
+	return nil
+}
+
+// tracedError carries the span of the failed handling attempt, so the run
+// loop, whose ctx predates the span, can log and dead-letter under it.
+type tracedError struct {
+	err  error
+	span trace.SpanContext
+}
+
+func (e *tracedError) Error() string { return e.err.Error() }
+
+func (e *tracedError) Unwrap() error { return e.err }
+
+// failureContext returns ctx carrying the span of the attempt that produced
+// err, or ctx unchanged when err carries none.
+func failureContext(ctx context.Context, err error) context.Context {
+	var traced *tracedError
+	if errors.As(err, &traced) && traced.span.IsValid() {
+		return trace.ContextWithSpanContext(ctx, traced.span)
+	}
+	return ctx
+}
+
+// sliceCarrier writes the trace context into an outgoing message's headers,
+// replacing any header of the same key.
+type sliceCarrier struct{ headerCarrier }
+
+// Set replaces the first header with the key, or appends one.
+func (c *sliceCarrier) Set(key, value string) {
+	for i := range c.headers {
+		if c.headers[i].Key == key {
+			c.headers[i].Value = []byte(value)
+			return
+		}
+	}
+	c.headers = append(c.headers, kafkago.Header{Key: key, Value: []byte(value)})
+}
+
+// startDeadLetterSpan starts the producer span of one dead-letter publish and
+// writes its context into msg's headers. Without an active span it continues
+// the trace the source message carried.
+func startDeadLetterSpan(ctx context.Context, msg *kafkago.Message) (context.Context, trace.Span) {
+	propagator := otel.GetTextMapPropagator()
+	if !trace.SpanContextFromContext(ctx).IsValid() {
+		ctx = propagator.Extract(ctx, headerCarrier{headers: msg.Headers})
+	}
+	ctx, span := otel.Tracer(consumerTracerName).Start(ctx, msg.Topic+" publish",
+		trace.WithSpanKind(trace.SpanKindProducer),
+		trace.WithAttributes(
+			semconv.MessagingSystemKafka,
+			semconv.MessagingDestinationName(msg.Topic),
+			semconv.MessagingOperationName("publish"),
+		),
+	)
+	carrier := &sliceCarrier{headerCarrier{headers: msg.Headers}}
+	propagator.Inject(ctx, carrier)
+	msg.Headers = carrier.headers
+	return ctx, span
 }
