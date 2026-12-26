@@ -10,6 +10,8 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/IQVO/product-content/internal/application/errdesc"
+
 	"github.com/a2aproject/a2a-go/v2/a2a"
 	"github.com/a2aproject/a2a-go/v2/a2asrv"
 	"go.opentelemetry.io/otel"
@@ -209,7 +211,7 @@ func problemFromUseCase(ctx context.Context, err error) *problem {
 	case errors.Is(err, shared.ErrValidation):
 		return problemValidation(err.Error())
 	default:
-		slog.ErrorContext(ctx, "a2a skill failed", "error", logReplacer.Replace(err.Error()))
+		slog.ErrorContext(ctx, "a2a skill failed", "error", logReplacer.Replace(errdesc.Safe(err)))
 		return problemInternal()
 	}
 }

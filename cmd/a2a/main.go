@@ -42,6 +42,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/IQVO/product-content/internal/application/errdesc"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	inbounda2a "github.com/IQVO/product-content/internal/adapters/inbound/a2a"
@@ -110,7 +112,7 @@ func loadBootConfig() (bootConfig, error) {
 
 func main() {
 	if err := run(); err != nil {
-		slog.Error("a2a agent exited with error", "error", err)
+		slog.Error("a2a agent exited with error", "error", errdesc.Safe(err))
 		os.Exit(1)
 	}
 }
@@ -232,7 +234,7 @@ func startTelemetry(logger *slog.Logger) (func(), string, error) {
 		flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if err := shutdown(flushCtx); err != nil {
-			logger.Warn("telemetry flush failed on shutdown", "error", err)
+			logger.Warn("telemetry flush failed on shutdown", "error", errdesc.Safe(err))
 		}
 	}, serviceName, nil
 }
