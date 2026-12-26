@@ -20,6 +20,7 @@ sidebar_position: 0
 | [0008](./0008-read-only-mcp-server.md) | A read-only MCP server | Accepted (2026-11-14) |
 | [0009](./0009-every-problem-type-has-a-replay-class.md) | Every problem type has a replay class; a RETRYABLE refusal is not stored | Accepted (2026-11-20) |
 | [0010](./0010-the-consumer-waits-for-its-topic-before-joining.md) | The offer-availability consumer waits for its topic to exist before joining its group (topic metadata poll, no upper bound, clean cancel; `/readyz` unchanged) | Accepted (2026-12-15); additive; 0003's "a topic that does not exist yet is retried with backoff" did not hold for the group join — see status note |
+| [0011](./0011-fleet-observability-standard-v2.md) | Fleet observability standard v2: one HTTP chain, pgx, producer and MCP spans, chart `ENVIRONMENT` | Accepted (2026-12-25) |
 
 ## Status notes
 

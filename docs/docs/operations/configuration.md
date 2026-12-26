@@ -42,7 +42,7 @@ one process.
 | `OTEL_SERVICE_NAME` | `product-content` | no | `service.name` of spans and metrics, also the HTTP server span/metric name. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `localhost:4317` | no | Collector OTLP/gRPC endpoint, `host:port` or URL. Export never blocks: an unreachable Collector costs telemetry, never availability. |
 | `SERVICE_VERSION` | `dev` | no | `service.version` resource attribute. The chart sets it to the image tag. |
-| `ENVIRONMENT` | `local` | no | `deployment.environment.name` resource attribute, read by `telemetry.Setup`. |
+| `ENVIRONMENT` | `local` | no | `deployment.environment.name` resource attribute, read by `telemetry.Setup`; the chart renders it from `environment`. |
 
 The first mandatory failure is returned alone (the checks run in the order
 `DATABASE_URL`, `KAFKA_BROKERS`, `OFFER_AVAILABILITY_CONSUMER_GROUP`).
@@ -63,7 +63,7 @@ workload.
 | `OTEL_SERVICE_NAME` | `product-content-mcp` | no | `service.name` of spans and metrics. Note the `-mcp` default, different from `cmd/api`. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `localhost:4317` | no | Collector OTLP/gRPC endpoint. |
 | `SERVICE_VERSION` | `dev` | no | `service.version`, also logged at boot. |
-| `ENVIRONMENT` | `local` in telemetry, `dev` in the boot log line | no | `deployment.environment.name`, read by `telemetry.Setup` and logged at boot. The chart does not render it: set it through `mcp.extraEnv`. |
+| `ENVIRONMENT` | `local` | no | `deployment.environment.name`, read by `telemetry.Setup` and logged at boot. The chart renders it from `environment`. |
 
 ## `cmd/a2a`
 
@@ -81,7 +81,7 @@ or `OUTBOX_*` variable; the chart never renders them into this workload.
 | `OTEL_SERVICE_NAME` | `product-content-a2a` | no | `service.name` of spans and metrics. Note the `-a2a` default, different from `cmd/api`. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `localhost:4317` | no | Collector OTLP/gRPC endpoint. |
 | `SERVICE_VERSION` | `dev` | no | `service.version`, also advertised as the Agent Card version. |
-| `ENVIRONMENT` | `local` | no | `deployment.environment.name`, read by `telemetry.Setup`. |
+| `ENVIRONMENT` | `local` | no | `deployment.environment.name`, read by `telemetry.Setup`; the chart renders it from `environment`. |
 
 Real output shape of a misconfigured start is documented in
 [Troubleshooting](/docs/operations/troubleshooting).
@@ -143,6 +143,7 @@ for all three probes; they have no `/readyz`.
 | `kafka.brokers` | `KAFKA_BROKERS` |
 | `otel.endpoint`, `otel.serviceName` | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME` (mcp gets `<serviceName>-mcp`, a2a gets `<serviceName>-a2a`) |
 | `mcp.httpAddr` | `MCP_ADDR` |
-| `mcp.extraEnv` | extra variables of the mcp container (for example `ENVIRONMENT`); the chart refuses `*_MODE`, Kafka, outbox, consumer-group and chart-owned names |
+| `mcp.extraEnv` | extra variables of the mcp container; the chart refuses `*_MODE`, Kafka, outbox, consumer-group and chart-owned names |
+| `environment` | `ENVIRONMENT` of every component (default `local`) |
 | `a2a.httpAddr` | `A2A_ADDR` |
 | `a2a.agentUrl` | `A2A_AGENT_URL` |

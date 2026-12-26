@@ -37,13 +37,18 @@ func (d Deps) registerResources(server *mcp.Server) {
 		Description: "The product content of one catalogue item: state (DRAFT, PUBLISHED or RETIRED), description, bullets, attributes, media, primary category, revision and published revision. An unknown item is an error.",
 		MIMEType:    mimeTypeJSON,
 	}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+		ctx, span := startSpan(ctx, "mcp.resource product content")
+		defer span.End()
 		itemID, err := parseContentURI(req.Params.URI)
 		if err != nil {
+			failSpan(span, err)
 			return nil, err
 		}
 		v, err := d.GetProductContent.Execute(ctx, content.ID(itemID))
 		if err != nil {
-			return nil, mapError(ctx, err)
+			err = mapError(ctx, err)
+			failSpan(span, err)
+			return nil, err
 		}
 		return resourceResult(req.Params.URI, toContent(v))
 	})

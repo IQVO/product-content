@@ -18,7 +18,7 @@ tests and spec linting.
 | --- | --- | --- |
 | Unit, domain | 55 top-level test functions in 3 packages (`shared` 5, `content` 28, `category` 22) | `make test` |
 | Unit, application | 33 in `internal/application/{usecases,outbox,readmodel}` (`usecases` 31, `outbox` 1, `readmodel` 1) | `make test` |
-| Unit and httptest, adapters and binaries | `inbound/http` 20, `inbound/kafka` 33, `inbound/a2a` 13, `inbound/mcp` 20, `inbound/requestlog` 4, `outbound/kafka` 16, `outbound/outbox` 5, `outbound/telemetry` 11, `outbound/postgres` 3 (outbox trace unit tests), `kafka/cloudevents` 6, `cmd/api` 16, `cmd/a2a` 9, `cmd/mcp` 12, `bootretry` 6 | `make test` |
+| Unit and httptest, adapters and binaries | `inbound/http` 20, `inbound/kafka` 33, `inbound/a2a` 13, `inbound/mcp` 20, `httpobs` 5, `outbound/kafka` 16, `outbound/outbox` 5, `outbound/telemetry` 11, `outbound/postgres` 3 (outbox trace unit tests), `kafka/cloudevents` 6, `cmd/api` 16, `cmd/a2a` 9, `cmd/mcp` 12, `bootretry` 6 | `make test` |
 | Coverage gate | 90% over `./internal/domain/...,./internal/application/...` (`COVERAGE_THRESHOLD` in the `Makefile`) | `make coverage` |
 | BDD (godog / Gherkin) | 8 feature files, **101 scenario definitions** (**123 executed** with the `Examples` rows expanded), run by `internal/bdd/features_test.go` with `Strict: true` | `make bdd` |
 | Repository contract | one suite, six sub-suites (`contents`, `tree`, `items`, `inbox`, `unitofwork`, `idempotency`), run against the in-memory store and against Postgres | `make test` (memory), `make integration` (Postgres) |

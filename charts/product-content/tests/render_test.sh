@@ -217,8 +217,7 @@ for absent in KAFKA_BROKERS EVENT_PUBLISHER OFFER_AVAILABILITY_CONSUMER_GROUP OU
 done
 [[ "$(env_value "$mcp_dep" OTEL_SERVICE_NAME)" == "product-content-mcp" ]] || fail "the mcp component must export as <otel.serviceName>-mcp"
 [[ "$(env_value "$mcp_dep" SERVICE_VERSION)" == "0.1.0" ]] || fail "the mcp SERVICE_VERSION must default to the image tag / appVersion, like the api"
-# Chart vs binary: every variable cmd/mcp reads is rendered (ENVIRONMENT is the one
-# optional variable the chart does not own: mcp.extraEnv sets it) and the Deployment
+# Chart vs binary: every variable cmd/mcp reads is rendered and the Deployment
 # renders no variable cmd/mcp does not read (no dead keys).
 binary_env_of() { # binary_env_of <go files...>
   grep -ohE '(Getenv|getenv|env)\("[A-Z][A-Z0-9_]*"' "$@" | sed -E 's/.*\("//; s/"$//' | sort -u
@@ -228,14 +227,24 @@ mcp_vars=($(binary_env_of "$repo_dir"/cmd/mcp/main.go "$repo_dir"/cmd/mcp/teleme
 (( ${#mcp_vars[@]} >= 6 )) || fail "found only ${#mcp_vars[@]} env names in cmd/mcp; the scan is looking in the wrong place"
 mcp_known=" ${mcp_vars[*]} "
 for var in "${mcp_vars[@]}"; do
-  [[ "$var" == ENVIRONMENT ]] && continue
   grep -q "name: $var\$" <<<"$mcp_dep" || fail "the mcp Deployment does not render $var, which cmd/mcp reads"
 done
 while read -r name; do
   [[ "$mcp_known" == *" $name "* ]] || fail "the mcp Deployment renders $name, which cmd/mcp does not read"
 done < <(grep -oE '^ +- name: [A-Z][A-Z0-9_]+$' <<<"$mcp_dep" | awk '{print $3}' | sort -u)
-mcp_env="$(render_mcp --set 'mcp.extraEnv[0].name=ENVIRONMENT' --set 'mcp.extraEnv[0].value=prod' --show-only templates/mcp-deployment.yaml)"
-[[ "$(env_value "$mcp_env" ENVIRONMENT)" == "prod" ]] || fail "mcp.extraEnv must reach the mcp container (ENVIRONMENT)"
+
+# --- observability: every component exports, and names itself ------------------
+obs=(--set a2a.enabled=true --set mcp.enabled=true --set environment=obs-test)
+for spec in deployment:product-content mcp-deployment:product-content-mcp a2a-deployment:product-content-a2a; do
+  tpl="${spec%%:*}"
+  dep="$(render "${obs[@]}" --show-only "templates/$tpl.yaml")"
+  [[ "$(env_value "$dep" OTEL_EXPORTER_OTLP_ENDPOINT)" == "otel-collector.observability.svc.cluster.local:4317" ]] || fail "$tpl: OTEL_EXPORTER_OTLP_ENDPOINT missing"
+  [[ "$(env_value "$dep" OTEL_SERVICE_NAME)" == "${spec#*:}" ]] || fail "$tpl: OTEL_SERVICE_NAME is not ${spec#*:}"
+  [[ "$(env_value "$dep" SERVICE_VERSION)" == "0.1.0" ]] || fail "$tpl: SERVICE_VERSION missing"
+  [[ "$(env_value "$dep" ENVIRONMENT)" == "obs-test" ]] || fail "$tpl: ENVIRONMENT (deployment.environment.name) missing"
+done
+expect_env_refusal="$(render --set 'extraEnv[0].name=ENVIRONMENT' --set 'extraEnv[0].value=x' 2>&1 || true)"
+grep -q 'extraEnv sets ENVIRONMENT' <<<"$expect_env_refusal" || fail "ENVIRONMENT through extraEnv must be refused"
 # The Service is ClusterIP and selects the mcp component only.
 mcp_svc="$(render_mcp --show-only templates/mcp-service.yaml)"
 grep -q 'type: ClusterIP' <<<"$mcp_svc" || fail "the mcp Service must stay ClusterIP"
